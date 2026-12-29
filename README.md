@@ -117,7 +117,7 @@ open CardWeave.app
 
 Apple Silicon Mac에서 Xcode Command Line Tools와 Python 3를 설치한 뒤 저장소 루트에서 `./verify.command`를 실행하세요. 임시 폴더에서 배치 로직과 CLI의 정상·오류 입력을 검사하고 앱을 빌드합니다. DMG를 읽기 전용으로 열어 서명, 아키텍처, 아이콘, 도형 파일, 라이선스와 안내문을 확인합니다. 성공하면 `dist/CardWeave.dmg`와 `dist/CardWeave.dmg.sha256`이 생성됩니다.
 
-GitHub Actions는 PR과 main 푸시에서 같은 검사를 실행하며 Actions 탭에서 수동 실행할 수도 있습니다. 성공한 빌드의 파일은 14일 동안 보관합니다.
+GitHub Actions는 PR, main 푸시, 버전 태그 푸시에서 기본적으로 `macos-26`을 사용합니다. 대기 시간이 길면 **Actions → CardWeave macOS → Run workflow**에서 `macos-15`를 선택해 별도로 검사할 수 있습니다. 수동 실행은 릴리스 초안을 만들지 않습니다. 성공한 빌드의 파일은 14일 동안 보관합니다.
 
 ### 버전 관리
 
