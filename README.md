@@ -18,6 +18,12 @@ Apple Silicon Mac(macOS 14 이상)에서만 사용할 수 있습니다. Mac에�
 
 [MP4 영상 보기](media/preview.mp4) · JSON을 불러와 배치 전 디자인과 도형 수를 확인하는 과정입니다.
 
+### 게임에서 마지막 도형 배치
+
+[![에픽세븐 편집 화면에서 초록색 삼각형을 조절해 네 번째 도형으로 배치하는 모습](media/placement.gif)](media/placement.mp4)
+
+[실제 게임 녹화 보기](media/placement.mp4) · 1093×745포인트 창에서 마지막 삼각형의 크기와 위치를 맞추는 구간입니다. 도형 4개가 모두 배치된 뒤 게임에서 직접 저장할 수 있습니다.
+
 ## 맥 앱 실행
 
 Apple Silicon · macOS 14 이상용 로컬 빌드입니다. CardWeave.app을 열거나 DMG에서 앱을 응용 프로그램으로 복사하세요. 앱 실행 시 Python이나 Xcode는 필요 없습니다. JSON 파일을 선택하거나 창에 놓으면 미리보기와 수량이 표시됩니다.
