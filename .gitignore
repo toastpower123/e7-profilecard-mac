@@ -4,3 +4,4 @@
 /CardWeave.app/
 *.dmg
 /dist/
+!/examples/Sunrise.json
