@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "${0:A:h}"
 [[ $(uname -m) == arm64 ]] || { echo "Apple Silicon 환경이 필요합니다."; exit 1; }
+python3 version.py
 work=$(mktemp -d)
 cleanup() {
   if [[ -n ${mounted:-} ]]; then

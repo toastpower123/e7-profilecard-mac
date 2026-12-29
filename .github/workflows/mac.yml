@@ -19,14 +19,17 @@ jobs:
           persist-credentials: false
       - name: Match release tag to app version
         if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
+        run: python3 version.py "$GITHUB_REF_NAME"
       - run: ./verify.command
+      - name: Include release notes
+        run: cp "releases/$(python3 version.py).md" dist/notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: CardWeave
           path: |
             dist/CardWeave.dmg
             dist/CardWeave.dmg.sha256
+            dist/notes.md
           if-no-files-found: error
           retention-days: 14
 
@@ -48,4 +51,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" CardWeave.dmg CardWeave.dmg.sha256 \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "CardWeave $GITHUB_REF_NAME · 비공식 맥 버전" \
-            --notes "Apple Silicon · macOS 14 이상. 무료 개인용이며 Apple 공증이 없습니다. 원본 https://github.com/E7gear/e7-profilecard · 문의 https://github.com/toastpower123/e7-profilecard-mac/issues"
+            --notes-file notes.md

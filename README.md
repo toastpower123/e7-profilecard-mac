@@ -60,7 +60,11 @@ Apple Silicon Mac에서 Xcode Command Line Tools와 Python 3를 설치한 뒤 �
 
 GitHub Actions는 PR과 main 푸시에서 같은 검사를 실행하며 Actions 탭에서 수동 실행할 수도 있습니다. 성공한 빌드의 파일은 14일 동안 보관합니다.
 
-1. 배포할 때는 Info.plist의 CFBundleShortVersionString과 CFBundleVersion을 갱신하고 main의 검사 결과를 확인하세요.
-2. 해당 커밋에 버전 앞에 v를 붙인 태그를 만들어 푸시하세요. 예를 들어 버전이 1.0이면 태그는 `v1.0`입니다.
+### 버전 관리
+
+[맥 버전 릴리스](https://github.com/toastpower123/e7-profilecard-mac/releases)에서 공개된 버전별 변경 내역과 설치 파일을 확인할 수 있습니다. [원본 릴리스](https://github.com/E7gear/e7-profilecard/releases)의 날짜 형식을 따르며 맥 버전의 배포 순번은 독립적으로 관리합니다.
+
+1. 한국 날짜와 당일 순번으로 태그를 정합니다. 예를 들어 2026년 12월 29일 첫 배포는 `v2026.12.29.1`입니다. Info.plist의 CFBundleShortVersionString에는 `2026.1229.1`처럼 월과 일을 붙여 쓰고 CFBundleVersion은 배포마다 1씩 올립니다.
+2. `releases/v2026.12.29.1.md`처럼 태그별 변경 내역을 작성합니다. `python3 version.py`로 태그를 확인하고 main 검사가 통과한 커밋에 해당 태그를 붙여 푸시하세요.
 3. 태그가 앱 버전과 일치하고 모든 검사가 통과하면 DMG와 SHA-256 파일을 첨부한 GitHub Release 초안이 생성됩니다.
 4. 공개 전 실제 Mac에서 권한 요청, 미리보기, 첫 도형 배치, 중단과 재개를 확인하세요. 자동 검사는 게임에 입력하지 않습니다. 테스트를 마친 뒤 초안을 직접 공개하세요.
