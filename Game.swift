@@ -2,31 +2,45 @@ import AppKit
 struct Game {
     let id: CGWindowID
     let frame: CGRect
-    static func current() throws -> Game {
+    let viewport: Viewport
+    static func window() throws -> (id: CGWindowID, frame: CGRect) {
         guard let app=NSWorkspace.shared.frontmostApplication,app.bundleIdentifier=="com.stove.epic7.ios",
               let windows=CGWindowListCopyWindowInfo(.optionOnScreenOnly,0) as? [[String:Any]] else {throw Problem("에픽세븐이 전면에 없습니다.")}
         for item in windows where item["kCGWindowOwnerPID"] as? Int32 == app.processIdentifier {
             if let number=item["kCGWindowNumber"] as? CGWindowID,let bounds=item["kCGWindowBounds"] as? NSDictionary,
-               let rect=CGRect(dictionaryRepresentation:bounds),rect.width==1213,rect.height==705 {
-                return Game(id:number,frame:rect)
+               let rect=CGRect(dictionaryRepresentation:bounds),rect.width>=480,rect.height>=270, (item["kCGWindowLayer"] as? Int)==0 {
+                return (number,rect)
             }
         }
-        throw Problem("게임 창은 1213×705 포인트여야 합니다.")
+        throw Problem("게임 창을 찾지 못했습니다. 창을 더 크게 열어 주세요.")
     }
     func verify() throws {
-        let g=try Game.current()
+        let g=try Game.window()
         guard g.id==id,g.frame==frame,!CGEventSource.keyState(.combinedSessionState,key:53) else {throw Problem("창 변경 또는 Esc 중단")}
+    }
+    static func capture(_ id: CGWindowID) throws -> (Int,Int,[UInt8]) {
+        guard let img=CGWindowListCreateImage(.null,.optionIncludingWindow,id,[.boundsIgnoreFraming,.bestResolution]) else {throw Problem("게임 화면 캡처 오류")}
+        let w=img.width, h=img.height
+        var pixels=[UInt8](repeating:0,count:w*h)
+        try pixels.withUnsafeMutableBytes { b in
+            guard let ctx=CGContext(data:b.baseAddress,width:w,height:h,bitsPerComponent:8,bytesPerRow:w,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:0) else {throw Problem("화면 분석 오류")}
+            ctx.draw(img,in:CGRect(x:0,y:0,width:w,height:h))
+        }
+        return (w,h,pixels)
+    }
+    static func current() throws -> Game {
+        let (id,frame)=try window()
+        let (w,h,pixels)=try capture(id)
+        return Game(id:id, frame:frame, viewport:try Viewport(width:w,height:h,gray:pixels))
     }
     func screen(_ mode:String) throws ->Bool {
         try verify()
-        guard let img=CGWindowListCreateImage(.null,.optionIncludingWindow,id,[.boundsIgnoreFraming,.bestResolution]),
-              img.width==2426,img.height==1410 else {throw Problem("게임 화면 캡처 오류")}
-        var pixels=[UInt8](repeating:0,count:2426*1410)
-        try pixels.withUnsafeMutableBytes { b in
-            guard let ctx=CGContext(data:b.baseAddress,width:2426,height:1410,bitsPerComponent:8,bytesPerRow:2426,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:0) else {throw Problem("화면 분석 오류")}
-            ctx.draw(img,in:CGRect(x:0,y:0,width:2426,height:1410))
+        let (w,h,pixels)=try Game.capture(id)
+        guard viewport.pixels == CGSize(width:w,height:h) else {throw Problem("화면 배율이 변경됐습니다.")}
+        func p(_ x:Int,_ y:Int)->UInt8 {
+            let q=viewport.pixel(CGPoint(x:x,y:y))
+            return pixels[Int(q.y.rounded())*w+Int(q.x.rounded())]
         }
-        func p(_ x:Int,_ y:Int)->UInt8 {pixels[y*2426+x]}
         let palette=p(1665,620)<60 && p(1665,726)>210 && p(2113,620)>150
         let text=palette && p(2113,940)<145 && p(2017,950)>205
         switch mode {
@@ -53,7 +67,7 @@ struct Game {
     }
     func mouse(_ a:CGPoint,_ b:CGPoint?) throws {
         func post(_ kind:CGEventType,_ p:CGPoint) {
-            let q=CGPoint(x:frame.minX+p.x/2,y:frame.minY+p.y/2)
+            let q=viewport.screen(p,in:frame)
             CGEvent(mouseEventSource:nil,mouseType:kind,mouseCursorPosition:q,mouseButton:.left)?.post(tap:.cghidEventTap)
         }
         try verify()

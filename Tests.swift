@@ -2,6 +2,35 @@ import Foundation
 import CoreGraphics
 @main struct Tests {
     static func main() throws {
+        func viewport(_ w:Int, _ h:Int, _ content:CGRect) throws -> Viewport {
+            var gray = [UInt8](repeating:20,count:w*h)
+            for y in Int(content.minY)..<Int(content.maxY) {
+                for x in Int(content.minX)..<Int(content.maxX) {
+                    gray[y*w+x] = UInt8(60 + (x+y)%150)
+                }
+            }
+            let view = try Viewport(width:w,height:h,gray:gray)
+            precondition(view.area == content)
+            return view
+        }
+        let base = try viewport(2426,1410,CGRect(x:0,y:64,width:2426,height:1346))
+        precondition(base.pixel(origin) == origin)
+        let small = try viewport(1093,745,CGRect(x:0,y:81,width:1093,height:615))
+        let retina = try viewport(2186,1490,CGRect(x:0,y:162,width:2186,height:1230))
+        let frame = CGRect(x:-1200,y:30,width:1093,height:745)
+        for p in [origin,point(1708,503),point(2230,1048),point(20,100),point(2390,1398)] {
+            precondition(small.screen(p,in:frame) == retina.screen(p,in:frame))
+            precondition(frame.contains(small.screen(p,in:frame)))
+        }
+        let circle = small.pixel(point(1708,503))
+        precondition(abs(circle.x-766)<7 && abs(circle.y-281)<2)
+        let wide = try viewport(1440,740,CGRect(x:90,y:32,width:1260,height:708))
+        precondition(wide.pixel(point(1213,737)) == point(720,386))
+        do {
+            _ = try Viewport(width:800,height:600,gray:Array(repeating:20,count:480000))
+            fatalError("blank capture accepted")
+        } catch is Problem {}
+        print("기준 좌표, 창 여백, 1x/2x 배율 및 빈 화면 거부 검증 통과")
         let shape:[String:Any]=["type":"square","x":0.5,"y":0.5,"width":1,"height":1,"rotation":0,"opacity":1,"color":"#586a8b"]
         let text:[String:Any]=["text":"〃","size":20,"bold":false,"after":1,"x":0.3,"y":0.4,"rotation":331,"color":"#000000","opacity":0.57]
         typealias Fields = [String:Any]

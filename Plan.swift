@@ -97,3 +97,50 @@ func plan(_ data:Data) throws -> [Job] {
     }
     return jobs
 }
+
+// Plan coordinates are pixels in the original 2426 × 1410 capture.
+// The game draws around the centre of its content, below the title bar.
+struct Viewport {
+    let area: CGRect
+    let pixels: CGSize
+
+    init(width: Int, height: Int, gray: [UInt8]) throws {
+        guard width >= 480, height >= 270, gray.count == width * height else {
+            throw Problem("게임 화면이 너무 작습니다.")
+        }
+        // Scan from the game outwards. Stop at a flat dark letterbox bar
+        // or a flat title bar. Ignore rounded corners and window controls.
+        func extent(_ length: Int, _ cross: Int, _ vertical: Bool) -> Range<Int> {
+            func border(_ i: Int) -> Bool {
+                var low = 255, high = 0
+                for j in stride(from: cross/5, to: cross*4/5, by: max(1,cross/100)) {
+                    let value = Int(gray[vertical ? i*width+j : j*width+i])
+                    low = min(low,value)
+                    high = max(high,value)
+                    if high-low > 5 { return false }
+                }
+                return high < 48 || (vertical && low > 195)
+            }
+            var lo = length/2, hi = lo
+            while lo > 0 && !border(lo-1) { lo -= 1 }
+            while hi < length && !border(hi) { hi += 1 }
+            return lo..<hi
+        }
+        let x = extent(width,height,false), y = extent(height,width,true)
+        let ratio = Double(x.count)/Double(max(1,y.count))
+        guard x.count >= 480, (1.73...1.83).contains(ratio) else {
+            throw Problem("게임 영역을 확인할 수 없습니다. 도형 목록을 열고 창 크기를 조절해 주세요.")
+        }
+        area = CGRect(x:x.lowerBound,y:y.lowerBound,width:x.count,height:y.count)
+        pixels = CGSize(width:width,height:height)
+    }
+    func pixel(_ p: CGPoint) -> CGPoint {
+        let scale = min(area.width/2400,area.height/1346)
+        return CGPoint(x:area.midX + (p.x-1213)*scale, y:area.midY + (p.y-737)*scale)
+    }
+    func screen(_ p: CGPoint, in frame: CGRect) -> CGPoint {
+        let q = pixel(p)
+        return CGPoint(x:frame.minX+q.x*frame.width/pixels.width,
+                       y:frame.minY+q.y*frame.height/pixels.height)
+    }
+}
