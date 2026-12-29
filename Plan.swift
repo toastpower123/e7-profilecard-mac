@@ -1,5 +1,5 @@
 import Foundation
-import CoreGraphics
+import AppKit
 
 struct Problem: Error, CustomStringConvertible {
     let description: String
@@ -30,53 +30,107 @@ struct Job {
 let colors = "000000 586a8b fe9dbe e43032 fff355 11d4bd 3f48bb ffffff 8649d6 ff65bb fb983b c4e437 26cbf8 99cdff a0a0a0 da80fb e6226e ffc315 009432 0053dd 713e27 eba27f fae6e1 ff35c2 4cfdff 68ff4c".split(separator:" ").map{"#"+$0}
 let shapes = ["circle","square","roundedSquare","triangle","star","heart","cross","balloon","halfCircle","moonCurve","moonEdge","pill","glow"]
 func point(_ x:Double,_ y:Double)->CGPoint { CGPoint(x:x.rounded(),y:y.rounded()) }
+let boldControl = point(1790,1242)
 let origin = point(836,794)
+// Studio measures ordinary spaces as 0.2 em and full-width spaces as 1 em.
+func textLayout(_ text:String, size:Double, bold:Bool) -> [(glyph:NSAttributedString?,width:CGFloat)] {
+    let font = NSFont.systemFont(ofSize:size,weight:bold ? .bold : .regular)
+    var parts:[(NSAttributedString?,CGFloat)] = []
+    var run = ""
+    func flush() {
+        guard !run.isEmpty else { return }
+        let glyph = NSAttributedString(string:run,attributes:[.font:font])
+        parts.append((glyph,glyph.size().width))
+        run = ""
+    }
+    for c in text {
+        if c.isWhitespace {
+            flush()
+            parts.append((nil, size * ("\u{2001}\u{2003}\u{3000}".contains(c) ? 1 : 0.2)))
+        } else { run.append(c) }
+    }
+    flush()
+    while let last = parts.last, last.0 == nil { parts.removeLast() }
+    return parts
+}
+
+func validText(_ s:String) -> Bool {
+    let values = s.unicodeScalars
+    guard !s.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
+          values.allSatisfy({$0.value <= 65535 && !CharacterSet.controlCharacters.contains($0)}) else { return false }
+    let korean = values.filter { (0xac00...0xd7a3).contains($0.value) || (0x3131...0x318e).contains($0.value) }.count
+    return values.count <= (korean > 0 && korean < values.count ? 14 : 15)
+}
+
 func job(_ l:Layer, text:Bool) throws ->Job {
     guard (0...1).contains(l.x), (0...1).contains(l.y), (0.01...1).contains(l.opacity),
           let c=colors.firstIndex(of:l.color.lowercased()) else {throw Problem("좌표, 불투명도 또는 색상 오류")}
     let target=point(476+708*l.x,278+1044*l.y)
     let angle=l.rotation.truncatingRemainder(dividingBy:360) * .pi / 180
     var actions=[Action]()
-    func turn(_ u:Double,_ v:Double, scale:Double=1) {
+    func turn(_ u:Double,_ v:Double, scale:Double=1, cy:Double=794) {
         guard angle != 0 else {return}
         let dx = -u*cos(angle)-v*sin(angle), dy = v*cos(angle)-u*sin(angle)
-        let k = min(scale, 580/max(1,abs(dy)), 700/max(1,abs(dx)))
-        actions.append(.drag(point(836-u,794+v),point(836+k*dx,794+k*dy)))
+        let k = min(scale, (dy > 0 ? 1380-cy : cy-120)/max(1,abs(dy)), 700/max(1,abs(dx)))
+        actions.append(.drag(point(836-u,cy+v),point(836+k*dx,cy+k*dy)))
     }
     func style() {
         actions.append(.click(point(Double(1665+112*(c%7)),Double(620+107*(c/7)))))
-        if text {actions.append(.drag(point(2017,950),point(1785,950)))}
+        if text, let size=l.size {
+            if size != 80 {
+                let x = size == 20 ? 1785 : 1791 + Double(size-20)*430/120
+                actions.append(.drag(point(2017,950),point(x,950)))
+            }
+            if l.bold == true { actions.append(.click(boldControl)) }
+        }
         let percent=(l.opacity*100).rounded()
         if percent<100 { actions.append(.drag(point(2230,1048),point(1806+4.26*percent,1048))) }
     }
     let name:String
     if text {
-        guard let s=l.text, !s.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
-              s.utf16.count==1, s.unicodeScalars.allSatisfy({!CharacterSet.controlCharacters.contains($0)}),
-              l.bold==false, l.size==20 else {throw Problem("현재 텍스트는 크기 20, 일반체 한 글자만 지원합니다.")}
+        guard let s=l.text, let size=l.size, let bold=l.bold else { throw Problem("텍스트 속성 오류") }
         name="text"
         actions += [.click(point(2314,340)),.check("textTab"),.click(point(1999,482)),.check("dialog"),
                     .click(point(1190,693)),.paste(s),.click(point(1395,1040)),.check("text")]
         style()
-        turn(37,38,scale:2)
+        let width = textLayout(s,size:Double(size),bold:bold).reduce(0.0) { $0 + $1.width }
+        let halfWidth = s.utf16.count == 1 && size == 20 ? 37 : (width+20)*708/756
+        turn(halfWidth,(Double(size)+20)*1044/1116,scale:2)
     } else {
-        guard let kind=l.type, let idx=shapes.firstIndex(of:kind), [0,1,3,7,8,9,12].contains(idx),
+        guard let kind=l.type, let idx=shapes.firstIndex(of:kind),
               let width=l.width,let height=l.height,width>0,height>0 else {throw Problem("지원하지 않는 도형 또는 크기")}
         name=kind
-        let d:Double = idx==3 ? 305 : (idx<2 ? 259 : 281)
+        // Native mask side length scaled to the reference game canvas, plus handle margin.
+        let nativeSide: Double
+        switch kind {
+        case "square", "circle", "roundedSquare": nativeSide=216
+        case "triangle": nativeSide=266
+        case "heart": nativeSide=254
+        case "cross": nativeSide=294
+        default: nativeSide=240
+        }
+        let d = 56 + (nativeSide * 0.9375).rounded()
         let u=56+(708*width).rounded()/2, v=56+(1044*height).rounded()/2
         actions += [.click(point(2187,340)),.check("menu"),
                     .click(point([1708,1903,2097,2292][idx%4],[503,689,877,1063][idx/4])),.check("shape")]
         style()
-        actions += [.drag(point(836-d,794),point(836-u,794)),.drag(point(836,794-d),point(836,794-v))]
-        turn(u,v)
+        actions.append(.drag(point(836-d,794),point(836-u,794)))
+        // Move the centre temporarily to keep both the top resize handle
+        // and the lower-left rotation handle inside the game window.
+        let resizeY = max(794, v+110)
+        let turnY = angle == 0 ? resizeY : min(794, 1380-v)
+        if resizeY != 794 { actions.append(.drag(origin,point(836,resizeY))) }
+        actions.append(.drag(point(836,resizeY-d),point(836,resizeY-v)))
+        if resizeY != turnY { actions.append(.drag(point(836,resizeY),point(836,turnY))) }
+        turn(u,v,cy:turnY)
+        if turnY != 794 { actions.append(.drag(point(836,turnY),origin)) }
     }
     if target != origin {actions.append(.drag(origin,target))}
     for action in actions {
         let points:[CGPoint]
         switch action {
         case .drag(let a,let b): points=[a,b]
-        case .click(let p): points=[p]
+        case .click(let p): points = p == boldControl ? [] : [p]
         default: continue
         }
         guard points.allSatisfy({(20...2390).contains($0.x) && (100...1398).contains($0.y) && ($0.x<1580 || $0.y<1120)}) else {throw Problem("조절점이 편집 영역을 벗어납니다.")}
@@ -84,10 +138,29 @@ func job(_ l:Layer, text:Bool) throws ->Job {
     return Job(name:name,actions:actions)
 }
 func plan(_ data:Data) throws -> [Job] {
+    return try plan(validatedCard(data))
+}
+func validatedCard(_ data:Data) throws -> Card {
     let card=try JSONDecoder().decode(Card.self,from:data)
     let texts=card.texts ?? [], n=card.layers.count
     guard card.version==1,card.application=="epic-seven-profile-card-studio",n>0,
           texts.count<=20,n+texts.count<=130,texts.allSatisfy({(0...n).contains($0.after ?? n)}) else {throw Problem("카드 형식, 수량 또는 텍스트 순서 오류")}
+    for (i,l) in (card.layers+texts).enumerated() {
+        guard (0...1).contains(l.x), (0...1).contains(l.y), (0.01...1).contains(l.opacity),
+              colors.contains(l.color.lowercased()) else { throw Problem("\(i+1)번째 항목의 좌표, 불투명도 또는 색상 오류") }
+        if i<n {
+            guard let kind=l.type, shapes.contains(kind), let w=l.width, let h=l.height,
+                  w>0,h>0,w<=10,h<=10 else {throw Problem("\(i+1)번째 도형 종류 또는 크기 오류")}
+        } else {
+            guard let s=l.text, validText(s), let size=l.size, (20...140).contains(size), l.bold != nil else {
+                throw Problem("\(i-n+1)번째 텍스트 내용 또는 크기 오류")
+            }
+        }
+    }
+    return card
+}
+func plan(_ card:Card) throws -> [Job] {
+    let texts=card.texts ?? [], n=card.layers.count
     var jobs=[Job]()
     for i in 0...n {
         do {

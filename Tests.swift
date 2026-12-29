@@ -49,7 +49,7 @@ import CoreGraphics
             } catch is Problem {}
         }
 
-        let kinds = ["circle","square","triangle","balloon","halfCircle","moonCurve","glow"]
+        let kinds = ["circle","square","roundedSquare","triangle","star","heart","cross","balloon","halfCircle","moonCurve","moonEdge","pill","glow"]
         let supported = try make(kinds.map { changed(shape, ["type":$0]) })
         precondition(supported.map { $0.name } == kinds)
         guard case .drag(let start, let end) = supported[0].actions.last else {
@@ -66,6 +66,11 @@ import CoreGraphics
             return nil
         }
         precondition(pasted == ["가","〃","나","끝"])
+        let mixed = try make([changed(shape,["type":"moonCurve","height":1.685,"rotation":101])],
+                             [changed(text,["text":"★　　　★","size":56,"bold":true])])
+        precondition(mixed[1].actions.contains { if case .click(let p)=$0 {return p == boldControl};return false })
+        precondition(mixed[1].actions.contains { if case .paste(let s)=$0 {return s == "★　　　★"};return false })
+        precondition(validText("〃　            〃") && !validText("한"+String(repeating:"a",count:14)))
         let limit = try make(Array(repeating:shape,count:110), Array(repeating:text,count:20))
         precondition(limit.count == 130)
         _ = try make([changed(shape, ["x":0,"y":1,"opacity":0.01,"color":"#586A8B"])])
@@ -75,9 +80,9 @@ import CoreGraphics
         try reject(Array(repeating:shape,count:130), [text])
         try reject([shape], Array(repeating:text,count:21))
         let invalidShapes:[Fields] = [["width":10],["width":0],["height":-1],["color":"#111111"],
-                                      ["type":"star"],["x":-0.01],["y":1.01],["opacity":0],["opacity":1.01]]
+                                      ["type":"unknown"],["x":-0.01],["y":1.01],["opacity":0],["opacity":1.01]]
         for patch in invalidShapes { try reject([changed(shape, patch)]) }
-        let invalidTexts:[Fields] = [["size":21],["bold":true],["text":"ab"],["text":" "],
+        let invalidTexts:[Fields] = [["size":19],["size":141],["text":String(repeating:"a",count:16)],["text":" "],
                                      ["text":"😀"],["text":"\u{1}"],["after":-1],["after":2]]
         for patch in invalidTexts { try reject([shape], [changed(text, patch)]) }
         print("도형, 배치 좌표, 텍스트 순서, 수량 경계 및 잘못된 카드 22종 검증 통과")

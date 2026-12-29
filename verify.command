@@ -45,7 +45,7 @@ for file in LICENSE README.md; do
   cmp "src/$file" "volume/$file"
   cmp "src/$file" "$resources/$file"
 done
-for mask in circle square triangle balloon halfCircle moonCurve glow; do
+for mask in circle square roundedSquare triangle star heart cross balloon halfCircle moonCurve moonEdge pill glow; do
   cmp "src/Masks/$mask.png" "$resources/$mask.png"
 done
 hdiutil detach -quiet "$work/volume"

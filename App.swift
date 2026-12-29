@@ -61,8 +61,16 @@ func render(_ card:Card) throws -> NSImage {
             g.clip(to:rect,mask:mask)
             tint.setFill();g.fill(rect)
         } else if let text=l.text {
-            let a=NSAttributedString(string:text,attributes:[.font:NSFont.systemFont(ofSize:40),.foregroundColor:tint])
-            a.draw(at:CGPoint(x: -a.size().width/2,y: -a.size().height/2))
+            let layout = textLayout(text, size:Double(l.size ?? 20)*2, bold:l.bold == true)
+            var x = -layout.reduce(0) { $0 + $1.width }/2
+            for part in layout {
+                if let glyph = part.glyph {
+                    let run = NSMutableAttributedString(attributedString:glyph)
+                    run.addAttribute(.foregroundColor,value:tint,range:NSRange(location:0,length:run.length))
+                    run.draw(at:CGPoint(x:x,y: -run.size().height/2))
+                }
+                x += part.width
+            }
         }
     }
     for i in 0...card.layers.count {
@@ -104,11 +112,10 @@ final class Session:ObservableObject {
         do {
             guard url.pathExtension.lowercased()=="json",let length=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize,length<4_000_000 else {throw Problem("4MB 미만의 JSON 파일을 선택하세요.")}
             let data=try Data(contentsOf:url)
-            let list=try plan(data)
-            let card=try JSONDecoder().decode(Card.self,from:data)
+            let card=try validatedCard(data)
             image=try render(card)
-            jobs=list
             stats=[card.layers.count,card.texts?.count ?? 0,Set((card.layers+(card.texts ?? [])).map{$0.color.lowercased()}).count]
+            jobs=try plan(card)
             key="progress."+SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()
             done=min(jobs.count,UserDefaults.standard.integer(forKey:key))
             note=done>0 && done<jobs.count ? "기록된 \(done)개만 남기고 도형 목록을 연 뒤 이어서 배치하세요." : "게임에서 빈 카드의 도형 목록을 열어 주세요."
