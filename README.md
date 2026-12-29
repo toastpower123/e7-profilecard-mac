@@ -1,6 +1,6 @@
 # CardWeave · 에픽세븐 프로필 카드 배치기 (비공식 맥 버전)
 
-[E7gear의 원본 Windows 프로젝트](https://github.com/E7gear/e7-profilecard)를 바탕으로 toastpower123이 별도로 관리합니다. 맥 버전 문의와 오류는 [이 저장소의 Issues](https://github.com/toastpower123/e7-profilecard-mac/issues)에 남겨 주세요. macOS 버전과 재현 순서를 함께 적어 주세요.
+[E7gear의 원본 프로젝트](https://github.com/E7gear/e7-profilecard)를 바탕으로 toastpower123이 별도로 관리합니다. 맥 버전 문의와 오류는 [이 저장소의 Issues](https://github.com/toastpower123/e7-profilecard-mac/issues)에 남겨 주세요. macOS 버전과 재현 순서를 함께 적어 주세요.
 
 ## 배포 조건
 
@@ -10,7 +10,7 @@
 
 ## 기능
 
-Mac에서 실행 중인 에픽세븐 iOS 앱의 프로필 카드 편집 화면에 Studio v1 JSON 한 장을 입력합니다. 별도 서버나 웹 갤러리 없이 로컬에서 동작합니다. 게임 이용 정책을 확인하고 개인 테스트용으로 사용하세요.
+Apple Silicon Mac(macOS 14 이상)에서만 사용할 수 있습니다. Mac에서 실행 중인 에픽세븐 iOS 앱의 프로필 카드 편집 화면에 Studio v1 JSON 한 장을 입력합니다. 별도 서버나 웹 갤러리 없이 로컬에서 동작합니다. 게임 이용 정책을 확인하고 개인 테스트용으로 사용하세요.
 
 ## 맥 앱 실행
 
