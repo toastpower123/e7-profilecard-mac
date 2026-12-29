@@ -38,8 +38,17 @@ Himari 실게임 배치에 사용한 좌표를 기준으로 구현했습니다. 
 
 ```sh
 ./Studio.command --check ~/Downloads/Himari.json
-swiftc Plan.swift Tests.swift -o .build/tests
-.build/tests
 ```
 
 개인 JSON, 게임 화면, 원본 갤러리와 빌드 산출물은 포함하지 않습니다. 원본 프로젝트의 수정본을 배포하려면 원본 라이선스와 권리자의 허락을 확인하세요.
+
+## 테스트 및 배포
+
+Apple Silicon Mac에서 Xcode Command Line Tools와 Python 3를 설치한 뒤 저장소 루트에서 `./verify.command`를 실행하세요. 임시 폴더에서 배치 로직과 CLI의 정상·오류 입력을 검사하고 앱을 빌드합니다. DMG를 읽기 전용으로 열어 서명, 아키텍처, 아이콘, 도형 파일, 라이선스와 안내문을 확인합니다. 성공하면 `dist/CardWeave.dmg`와 `dist/CardWeave.dmg.sha256`이 생성됩니다.
+
+GitHub Actions는 PR과 main 푸시에서 같은 검사를 실행하며 Actions 탭에서 수동 실행할 수도 있습니다. 성공한 빌드의 파일은 14일 동안 보관합니다.
+
+1. 배포할 때는 Info.plist의 CFBundleShortVersionString과 CFBundleVersion을 갱신하고 main의 검사 결과를 확인하세요.
+2. 해당 커밋에 버전 앞에 v를 붙인 태그를 만들어 푸시하세요. 예를 들어 버전이 1.0이면 태그는 `v1.0`입니다.
+3. 태그가 앱 버전과 일치하고 모든 검사가 통과하면 DMG와 SHA-256 파일을 첨부한 GitHub Release 초안이 생성됩니다.
+4. 공개 전 실제 Mac에서 권한 요청, 미리보기, 첫 도형 배치, 중단과 재개를 확인하세요. 자동 검사는 게임에 입력하지 않습니다. 테스트를 마친 뒤 초안을 직접 공개하세요.

@@ -1,0 +1,51 @@
+name: CardWeave macOS
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Match release tag to app version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
+      - run: ./verify.command
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CardWeave
+          path: |
+            dist/CardWeave.dmg
+            dist/CardWeave.dmg.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: CardWeave
+      - run: sha256sum -c CardWeave.dmg.sha256
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" CardWeave.dmg CardWeave.dmg.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "CardWeave $GITHUB_REF_NAME · 비공식 맥 버전" \
+            --notes "Apple Silicon · macOS 14 이상. 무료 개인용이며 Apple 공증이 없습니다. 원본 https://github.com/E7gear/e7-profilecard · 문의 https://github.com/toastpower123/e7-profilecard-mac/issues"
