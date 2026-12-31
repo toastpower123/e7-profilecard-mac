@@ -98,4 +98,4 @@ open E7CardStudio.app
 
 [bano님의 윈도우 공략](https://arca.live/b/epic7/192206146) · [E7gear 원본 README](https://github.com/E7gear/e7-profilecard#readme) · [원본 라이선스](https://github.com/E7gear/e7-profilecard/blob/main/LICENSE)
 
-원작자의 별도 허락을 받아 무료로 배포하는 비공식 맥 버전입니다. 판매 및 유료 서비스 이용은 금지됩니다. 추가로 수정해 배포하려면 원작자에게 먼저 알리고 별도 허락을 받아 주세요. 원작자가 문제로 배포 중단을 요청하면 공개 자료를 내립니다.
+원작자의 별도 허락을 받아 무료로 배포하는 비공식 맥 버전입니다. 판매 및 유료 서비스 이용은 금지됩니다. 앱이나 소스 파일을 다시 올리는 대신 맥 저장소 링크를 공유하세요. 수정본 배포에는 E7gear와 toastpower123 양쪽의 사전 허락이 필요합니다. [맥 버전 이용 조건](LICENSE)을 확인하세요. 원작자가 문제로 배포 중단을 요청하면 공개 자료를 내립니다.

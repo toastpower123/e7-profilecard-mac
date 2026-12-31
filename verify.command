@@ -3,6 +3,9 @@ set -euo pipefail
 cd "${0:A:h}"
 [[ $(uname -m) == arm64 ]] || { echo "Apple Silicon 환경이 필요합니다."; exit 1; }
 python3 version.py
+# Keep the upstream notice intact, including its line endings.
+echo "c9ced392efac494a6000dbc8067c1337737052eaf8a5e41d3a11deefb28a5e09  LICENSE.original" | shasum -a 256 -c -
+tail -c "$(wc -c < LICENSE.original | tr -d ' ')" LICENSE | cmp - LICENSE.original
 work=$(mktemp -d)
 cleanup() {
   if [[ -n ${mounted:-} ]]; then
@@ -12,7 +15,7 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir "$work"/{src,package,volume}
-cp -RX *.swift build.command Studio.command Info.plist Masks LICENSE README.md "$work/src/"
+cp -RX *.swift build.command Studio.command Info.plist Masks LICENSE LICENSE.original README.md "$work/src/"
 out="$PWD/dist"
 cd "$work/src"
 mkdir .build
@@ -29,7 +32,7 @@ else
   [[ $? == 1 ]] || exit 1
 fi
 ./build.command
-cp -RX E7CardStudio.app README.md LICENSE "$work/package/"
+cp -RX E7CardStudio.app README.md LICENSE LICENSE.original "$work/package/"
 ln -s /Applications "$work/package/Applications"
 cd "$work"
 hdiutil create -quiet -volname E7CardStudio -srcfolder package -format UDZO E7CardStudio.dmg
@@ -44,7 +47,7 @@ done
 lipo "$app/Contents/MacOS/E7CardStudio" -verify_arch arm64
 resources="$app/Contents/Resources"
 test -s "$resources/Card.icns"
-for file in LICENSE README.md; do
+for file in LICENSE LICENSE.original README.md; do
   cmp "src/$file" "volume/$file"
   cmp "src/$file" "$resources/$file"
 done

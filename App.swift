@@ -292,7 +292,7 @@ struct Home:View {
             CommandGroup(replacing: .help) {
                 Link("맥 버전 문의 및 오류 신고", destination: URL(string:"https://github.com/toastpower123/e7-profilecard-mac/issues")!)
                 Link("원본 프로젝트", destination: URL(string:"https://github.com/E7gear/e7-profilecard")!)
-                Button("원본 라이선스 보기") {
+                Button("맥 버전 이용 조건 및 원본 라이선스 보기") {
                     if let file = Bundle.main.resourceURL?.appendingPathComponent("LICENSE") { NSWorkspace.shared.open([file], withApplicationAt: URL(fileURLWithPath:"/System/Applications/TextEdit.app"), configuration: NSWorkspace.OpenConfiguration()) }
                 }
             }
