@@ -29,16 +29,19 @@ else
   [[ $? == 1 ]] || exit 1
 fi
 ./build.command
-cp -RX CardWeave.app README.md LICENSE "$work/package/"
+cp -RX E7CardStudio.app README.md LICENSE "$work/package/"
 ln -s /Applications "$work/package/Applications"
 cd "$work"
-hdiutil create -quiet -volname CardWeave -srcfolder package -format UDZO CardWeave.dmg
-hdiutil verify -quiet CardWeave.dmg
-hdiutil attach -quiet -readonly -nobrowse -mountpoint "$work/volume" CardWeave.dmg
+hdiutil create -quiet -volname E7CardStudio -srcfolder package -format UDZO E7CardStudio.dmg
+hdiutil verify -quiet E7CardStudio.dmg
+hdiutil attach -quiet -readonly -nobrowse -mountpoint "$work/volume" E7CardStudio.dmg
 mounted=1
-app=volume/CardWeave.app
+app=volume/E7CardStudio.app
 codesign --verify --strict "$app"
-lipo "$app/Contents/MacOS/CardWeave" -verify_arch arm64
+for key in CFBundleName CFBundleExecutable; do
+  test "$(plutil -extract "$key" raw "$app/Contents/Info.plist")" = E7CardStudio
+done
+lipo "$app/Contents/MacOS/E7CardStudio" -verify_arch arm64
 resources="$app/Contents/Resources"
 test -s "$resources/Card.icns"
 for file in LICENSE README.md; do
@@ -50,7 +53,7 @@ for mask in circle square roundedSquare triangle star heart cross balloon halfCi
 done
 hdiutil detach -quiet "$work/volume"
 unset mounted
-shasum -a 256 CardWeave.dmg > CardWeave.dmg.sha256
+shasum -a 256 E7CardStudio.dmg > E7CardStudio.dmg.sha256
 mkdir -p "$out"
-cp CardWeave.dmg CardWeave.dmg.sha256 "$out/"
-echo "검증 완료 $out/CardWeave.dmg"
+cp E7CardStudio.dmg E7CardStudio.dmg.sha256 "$out/"
+echo "검증 완료 $out/E7CardStudio.dmg"

@@ -213,7 +213,7 @@ struct Home:View {
                     .controlSize(.large).keyboardShortcut("o").disabled(model.running)
             }
             VStack(alignment:.leading,spacing:16) {
-                Text("CARDWEAVE  ·  비공식 맥 버전").font(.system(size:12,weight:.bold,design:.rounded)).tracking(2).foregroundStyle(accent)
+                Text("E7CardStudio  ·  비공식 맥 버전").font(.system(size:12,weight:.bold,design:.rounded)).tracking(2).foregroundStyle(accent)
                 Text(model.title).font(.system(size:26,weight:.bold)).lineLimit(1).truncationMode(.middle)
                 HStack(spacing:0) {
                     ForEach(0..<3,id:\.self) { i in
@@ -284,7 +284,7 @@ struct Home:View {
         if args.count==3 && args[1]=="--icon" {try! icon(args[2]);exit(0)}
     }
     var body:some Scene {
-        Window("CardWeave — 비공식 맥 버전",id:"studio"){Home()}.windowResizability(.contentSize)
+        Window("E7CardStudio — 비공식 맥 버전",id:"studio"){Home()}.windowResizability(.contentSize)
         .commands {
             CommandMenu("배치") {
                 Toggle("안정 모드 (기존 속도)", isOn:$stableInput)

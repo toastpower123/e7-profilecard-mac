@@ -1,13 +1,13 @@
 #!/bin/zsh
 set -eu
 cd "${0:A:h}"
-app="$PWD/CardWeave.app"
+app="$PWD/E7CardStudio.app"
 mkdir -p .build "$app/Contents/"{Resources,MacOS}
 cp Info.plist "$app/Contents/"
 cp Masks/*.png LICENSE README.md "$app/Contents/Resources/"
 export MACOSX_DEPLOYMENT_TARGET=14.0
-swiftc -module-cache-path "$PWD/.build/modules" -O Plan.swift Game.swift App.swift -o "$app/Contents/MacOS/CardWeave"
-"$app/Contents/MacOS/CardWeave" --icon "$PWD/.build/Card.iconset"
+swiftc -module-cache-path "$PWD/.build/modules" -O Plan.swift Game.swift App.swift -o "$app/Contents/MacOS/E7CardStudio"
+"$app/Contents/MacOS/E7CardStudio" --icon "$PWD/.build/Card.iconset"
 python3 - "$app/Contents/Resources/Card.icns" <<'PY'
 import pathlib,struct,sys
 def chunk(k,b):
