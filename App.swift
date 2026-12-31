@@ -131,6 +131,7 @@ final class Session:ObservableObject {
         refresh()
         guard ready,!running, jobs.indices.contains(from) else {return}
         let list=jobs, storage=key
+        let timing: InputTiming = UserDefaults.standard.bool(forKey:"stableInput") ? .stable : .standard
         running=true; pause=false
         monitor=NSEvent.addGlobalMonitorForEvents(matching:.keyDown){ [weak self] e in
             if e.keyCode==35 && e.modifierFlags.contains([.control,.option]) {self?.requestPause()}
@@ -148,7 +149,7 @@ final class Session:ObservableObject {
                     sleep(1)
                     if DispatchQueue.main.sync(execute:{self.pause}) {throw Problem("시작을 취소했습니다.")}
                 }
-                let game=try Game.current()
+                let game=try Game.current(timing:timing)
                 try game.expect(from==0 ? "empty":"menu")
                 DispatchQueue.main.sync {self.done=from;UserDefaults.standard.set(from,forKey:storage)}
                 for j in from..<list.count {
@@ -277,6 +278,7 @@ struct Home:View {
     }
 }
 @main struct Studio:App {
+    @AppStorage("stableInput") private var stableInput = false
     init() {
         let args=CommandLine.arguments
         if args.count==3 && args[1]=="--icon" {try! icon(args[2]);exit(0)}
@@ -284,6 +286,9 @@ struct Home:View {
     var body:some Scene {
         Window("CardWeave — 비공식 맥 버전",id:"studio"){Home()}.windowResizability(.contentSize)
         .commands {
+            CommandMenu("배치") {
+                Toggle("안정 모드 (기존 속도)", isOn:$stableInput)
+            }
             CommandGroup(replacing: .help) {
                 Link("맥 버전 문의 및 오류 신고", destination: URL(string:"https://github.com/toastpower123/e7-profilecard-mac/issues")!)
                 Link("원본 프로젝트", destination: URL(string:"https://github.com/E7gear/e7-profilecard")!)

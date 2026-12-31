@@ -56,6 +56,10 @@ import CoreGraphics
             fatalError("missing placement")
         }
         precondition(start == origin && end == point(830,800))
+        let normal = InputTiming.standard, stable = InputTiming.stable
+        precondition(normal.delay(.click(origin)) == 280 && stable.delay(.click(origin)) == 730)
+        precondition(normal.delay(.drag(origin,origin)) == 457 && stable.delay(.drag(origin,origin)) == 1162)
+        precondition(normal.delay(.click(confirmText)) == 730 && normal.delay(.paste("가")) == 970)
         let first = changed(text, ["after":0, "text":"가"])
         var last = changed(text, ["text":"끝"])
         last.removeValue(forKey:"after")

@@ -32,6 +32,31 @@ let shapes = ["circle","square","roundedSquare","triangle","star","heart","cross
 func point(_ x:Double,_ y:Double)->CGPoint { CGPoint(x:x.rounded(),y:y.rounded()) }
 let boldControl = point(1790,1242)
 let origin = point(836,794)
+let confirmText = point(1395,1040)
+
+// Milliseconds. Keep clipboard and dialog timing independent of pointer speed.
+struct InputTiming: Equatable {
+    let move, clickHold, dragHold, steps, stepDelay, clickWait, dragWait: UInt32
+    static let standard = InputTiming(move:40, clickHold:65, dragHold:80, steps:12, stepDelay:16, clickWait:175, dragWait:145)
+    static let stable = InputTiming(move:90, clickHold:120, dragHold:120, steps:24, stepDelay:18, clickWait:520, dragWait:520)
+
+    func clickTiming(_ p:CGPoint) -> InputTiming {
+        p == confirmText ? .stable : self
+    }
+    static let pasteHold: UInt32 = 450
+    static let pasteWait: UInt32 = 520
+
+    func delay(_ action:Action) -> UInt32 {
+        switch action {
+        case .click(let p):
+            let t = clickTiming(p)
+            return t.move + t.clickHold + t.clickWait
+        case .drag: return move + dragHold + steps*stepDelay + dragWait
+        case .paste: return Self.pasteHold + Self.pasteWait
+        case .check: return 0 // Screen checks depend on game response.
+        }
+    }
+}
 // Studio measures ordinary spaces as 0.2 em and full-width spaces as 1 em.
 func textLayout(_ text:String, size:Double, bold:Bool) -> [(glyph:NSAttributedString?,width:CGFloat)] {
     let font = NSFont.systemFont(ofSize:size,weight:bold ? .bold : .regular)
@@ -91,7 +116,7 @@ func job(_ l:Layer, text:Bool) throws ->Job {
         guard let s=l.text, let size=l.size, let bold=l.bold else { throw Problem("텍스트 속성 오류") }
         name="text"
         actions += [.click(point(2314,340)),.check("textTab"),.click(point(1999,482)),.check("dialog"),
-                    .click(point(1190,693)),.paste(s),.click(point(1395,1040)),.check("text")]
+                    .click(point(1190,693)),.paste(s),.click(confirmText),.check("text")]
         style()
         let width = textLayout(s,size:Double(size),bold:bold).reduce(0.0) { $0 + $1.width }
         let halfWidth = s.utf16.count == 1 && size == 20 ? 37 : (width+20)*708/756

@@ -3,6 +3,7 @@ struct Game {
     let id: CGWindowID
     let frame: CGRect
     let viewport: Viewport
+    let timing: InputTiming
     static func window() throws -> (id: CGWindowID, frame: CGRect) {
         guard let app=NSWorkspace.shared.frontmostApplication,app.bundleIdentifier=="com.stove.epic7.ios",
               let windows=CGWindowListCopyWindowInfo(.optionOnScreenOnly,0) as? [[String:Any]] else {throw Problem("에픽세븐이 전면에 없습니다.")}
@@ -28,10 +29,10 @@ struct Game {
         }
         return (w,h,pixels)
     }
-    static func current() throws -> Game {
+    static func current(timing:InputTiming = .standard) throws -> Game {
         let (id,frame)=try window()
         let (w,h,pixels)=try capture(id)
-        return Game(id:id, frame:frame, viewport:try Viewport(width:w,height:h,gray:pixels))
+        return Game(id:id, frame:frame, viewport:try Viewport(width:w,height:h,gray:pixels), timing:timing)
     }
     func screen(_ mode:String) throws ->Bool {
         try verify()
@@ -59,9 +60,11 @@ struct Game {
         }
     }
     func expect(_ mode:String) throws {
-        for _ in 0..<4 {
+        // Allow slow transitions the original initial delay plus retry window.
+        let attempts = timing == .stable ? 4 : 6
+        for attempt in 0..<attempts {
             if try screen(mode) {return}
-            usleep(300000)
+            if attempt+1 < attempts { usleep(300000) }
         }
         throw Problem("예상 화면이 아닙니다 (\(mode)).")
     }
@@ -70,21 +73,22 @@ struct Game {
             let q=viewport.screen(p,in:frame)
             CGEvent(mouseEventSource:nil,mouseType:kind,mouseCursorPosition:q,mouseButton:.left)?.post(tap:.cghidEventTap)
         }
+        let t = b == nil ? timing.clickTiming(a) : timing
         try verify()
         post(.mouseMoved,a)
-        usleep(90000)
+        usleep(t.move*1000)
         try verify()
         var last=a
         post(.leftMouseDown,a)
         defer {post(.leftMouseUp,last)}
-        usleep(120000)
+        usleep((b == nil ? t.clickHold : t.dragHold)*1000)
         if let end=b {
-            for i in 1...24 {
+            for i in 1...t.steps {
                 try verify()
-                let t=CGFloat(i)/24
-                last=CGPoint(x:a.x+t*(end.x-a.x),y:a.y+t*(end.y-a.y))
+                let fraction=CGFloat(i)/CGFloat(t.steps)
+                last=CGPoint(x:a.x+fraction*(end.x-a.x),y:a.y+fraction*(end.y-a.y))
                 post(.leftMouseDragged,last)
-                usleep(18000)
+                usleep(t.stepDelay*1000)
             }
         }
     }
@@ -108,22 +112,26 @@ struct Game {
             e?.flags = .maskCommand
             e?.post(tap:.cghidEventTap)
         }
-        usleep(450000)
+        usleep(InputTiming.pasteHold*1000)
     }
     func execute(_ action:Action) throws {
         switch action {
-        case .click(let p): try mouse(p,nil)
-        case .drag(let a,let b): try mouse(a,b)
-        case .paste(let s): try paste(s)
+        case .click(let p):
+            try mouse(p,nil)
+            usleep(timing.clickTiming(p).clickWait*1000)
+        case .drag(let a,let b):
+            try mouse(a,b)
+            usleep(timing.dragWait*1000)
+        case .paste(let s):
+            try paste(s)
+            usleep(InputTiming.pasteWait*1000)
         case .check(let state):
             if state=="text",try screen("dialog") {
-                try mouse(point(1395,1040),nil)
+                try mouse(confirmText,nil)
                 usleep(550000)
             }
             try expect(state)
-            return
         }
-        usleep(520000)
     }
 }
 
